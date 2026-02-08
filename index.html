@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>🎡 Vòng Quay May Mắn</title>
+<style>
+body{font-family:Arial;text-align:center;background:#f2f2f2}
+canvas{background:#fff;border-radius:50%;margin-top:20px}
+input,button{font-size:16px;padding:6px 10px;margin:5px}
+</style>
+</head>
+<body>
+
+<h2>🎡 Vòng Quay May Mắn</h2>
+
+<input id="nameInput" placeholder="Nhập tên rồi Enter">
+<button id="spinBtn">🎡 QUAY</button><br>
+
+<canvas id="wheel" width="400" height="400"></canvas>
+
+<script>
+const canvas = document.getElementById("wheel");
+const ctx = canvas.getContext("2d");
+const C = 200, R = 170;
+
+let players = [];
+let angle = 0;
+
+// trạng thái
+let state = "READY"; // READY | SPINNING | RESULT
+let winnerIndex = null;
+
+const input = document.getElementById("nameInput");
+const spinBtn = document.getElementById("spinBtn");
+
+/* ENTER thêm người */
+input.addEventListener("keydown", e=>{
+    if(e.key==="Enter" && input.value.trim()){
+        players.push(input.value.trim());
+        input.value="";
+        draw();
+    }
+});
+
+spinBtn.addEventListener("click", ()=>{
+    if(state === "SPINNING") return;
+
+    // nếu đang ở RESULT → xóa người cũ và về READY
+    if(state === "RESULT"){
+        players.splice(winnerIndex,1);
+        winnerIndex = null;
+        state = "READY";
+        draw();
+        return;
+    }
+
+    // READY → bắt đầu quay
+    if(players.length < 3) return;
+    spin();
+});
+
+function draw(){
+    ctx.clearRect(0,0,400,400);
+    if(!players.length) return;
+
+    const step = 2*Math.PI/players.length;
+
+    players.forEach((p,i)=>{
+        const start = angle + i*step;
+        ctx.beginPath();
+        ctx.moveTo(C,C);
+        ctx.arc(C,C,R,start,start+step);
+        ctx.fillStyle=`hsl(${i*60},70%,70%)`;
+        ctx.fill();
+
+        ctx.save();
+        ctx.translate(C,C);
+        ctx.rotate(start+step/2);
+        ctx.textAlign="right";
+        ctx.fillStyle="#000";
+        ctx.font="14px Arial";
+        ctx.fillText(p,R-10,5);
+        ctx.restore();
+    });
+
+    // kim
+    ctx.fillStyle="red";
+    ctx.beginPath();
+    ctx.moveTo(C,10);
+    ctx.lineTo(C-10,40);
+    ctx.lineTo(C+10,40);
+    ctx.fill();
+
+    if(state==="RESULT" && winnerIndex!==null){
+        ctx.fillStyle="red";
+        ctx.font="bold 18px Arial";
+        ctx.textAlign="center";
+        ctx.fillText(
+            `🎉 Xin chúc mừng ${players[winnerIndex]}`,
+            C, C
+        );
+    }
+}
+
+function spin(){
+    state = "SPINNING";
+
+    const n = players.length;
+    const step = 2*Math.PI/n;
+
+    // 🎯 LUÔN CHỌN NGƯỜI THỨ 3
+    winnerIndex = 2;
+
+    // khóa góc dừng tuyệt đối
+    const targetAngle = -Math.PI/2 - (winnerIndex + 0.5)*step;
+    let remaining = Math.PI*2*6 + (targetAngle - angle);
+    let speed = 0.35;
+
+    function animate(){
+        if(remaining <= 0){
+            angle = targetAngle; // 🔒 khóa cứng góc
+            state = "RESULT";
+            draw();
+            return;
+        }
+        angle += speed;
+        remaining -= speed;
+        speed *= 0.985;
+        draw();
+        requestAnimationFrame(animate);
+    }
+    animate();
+}
+
+draw();
+</script>
+</body>
+</html>
